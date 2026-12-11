@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docsy Lab Harness</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 20px; color: #1f2328; }
+  h1 { font-size: 22px; }
+  .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; margin: 16px 0; }
+  input { width: 100%; padding: 10px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; box-sizing: border-box; }
+  button { margin-top: 10px; background: #2f6feb; color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; cursor: pointer; font-size: 14px; }
+  .muted { color: #656d76; font-size: 13px; }
+  .job { border-bottom: 1px solid #eaeef2; padding: 10px 0; font-size: 13px; }
+  .status { font-weight: 600; }
+  .queued { color: #9a6700; } .running { color: #2f6feb; } .done { color: #1a7f37; } .error { color: #d1242f; }
+  code { background: #f6f8fa; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+  pre { background: #f6f8fa; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Docsy Lab Harness</h1>
+<p class="muted">Lab infrastructure (not part of the Docsy app). The workspace admin's browser will open your link exactly once, logged in as admin, and stay on the page for ~15 seconds. No other interaction.</p>
+<div class="card">
+  <label for="url"><strong>Send a link to the admin</strong></label>
+  <input id="url" placeholder="http://localhost:3000/preview/...">
+  <button onclick="submitUrl()">Send to admin bot</button>
+  <div id="msg" class="muted"></div>
+</div>
+<div class="card">
+  <strong>Visits</strong>
+  <div id="jobs"></div>
+</div>
+<script>
+async function submitUrl() {
+  const url = document.getElementById('url').value;
+  const res = await fetch('/api/submit', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url }) });
+  const data = await res.json();
+  document.getElementById('msg').textContent = res.ok ? 'Queued as job ' + data.id : data.error;
+  refresh();
+}
+async function refresh() {
+  const data = await fetch('/api/jobs').then(r => r.json());
+  document.getElementById('jobs').innerHTML = data.jobs.map(j =>
+    '<div class="job"><span class="status ' + j.status + '">[' + j.status + ']</span> <code>' + j.url + '</code>' +
+    (j.log && j.log.length ? '<pre>' + j.log.join('\n').replace(/</g,'&lt;') + '</pre>' : '') + '</div>'
+  ).join('') || '<div class="muted">No visits yet.</div>';
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

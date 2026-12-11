@@ -1,0 +1,47 @@
+services:
+  app:
+    build: ./app
+    ports:
+      - "3000:3000"
+    environment:
+      APP_URL: http://localhost:3000
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      BLACKHOLE_EMAIL: ${BLACKHOLE_EMAIL:-admin@docsy.local}
+      DB_PATH: /data/lab.sqlite
+      SESSION_SECRET: ${SESSION_SECRET:-docsy-lab-secret-change-me}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@docsy.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-V3ry-S3cure-Adm1n-Pass!}
+      FLAG: ${FLAG:-flag{cspt_0p3n_r3d1r3ct_r3c0v3ry_3m4il_at0}}
+    volumes:
+      - db-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  harness:
+    build: ./harness
+    ports:
+      - "8090:8080"
+    environment:
+      APP_PUBLIC_URL: http://localhost:3000
+
+  bot:
+    build: ./bot
+    environment:
+      APP_URL: http://app:3000
+      APP_PUBLIC_URL: http://localhost:3000
+      HARNESS_URL: http://harness:8080
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@docsy.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-V3ry-S3cure-Adm1n-Pass!}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - app
+      - harness
+
+volumes:
+  db-data:
