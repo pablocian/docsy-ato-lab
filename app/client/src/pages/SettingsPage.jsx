@@ -6,6 +6,8 @@ export default function SettingsPage({ user }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [secondary, setSecondary] = useState('');
+  const [removingId, setRemovingId] = useState(null);
+  const [delPassword, setDelPassword] = useState('');
   const [primaryForm, setPrimaryForm] = useState({ email: '', password: '' });
   const [pwForm, setPwForm] = useState({ current: '', next: '' });
   const [busy, setBusy] = useState('');
@@ -21,6 +23,8 @@ export default function SettingsPage({ user }) {
     setBusy(key);
     try {
       await fn();
+      if (key === 'primary') setPrimaryForm({ email: '', password: '' });
+      if (key === 'password') setPwForm({ current: '', next: '' });
       setNotice(ok);
       load();
     } catch (err) {
@@ -49,6 +53,55 @@ export default function SettingsPage({ user }) {
         {data.secondaryEmails.map((e) => (
           <li key={e.id}>
             {e.email} <span className="badge">secondary</span>
+            {removingId === e.id ? (
+              <form
+                className="inline-form"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  run(
+                    async () => {
+                      await api(`/api/account/emails/${e.id}`, { method: 'DELETE', body: { password: delPassword } });
+                      setRemovingId(null);
+                      setDelPassword('');
+                    },
+                    'Secondary email removed.',
+                    'remove'
+                  );
+                }}
+              >
+                <input
+                  type="password"
+                  placeholder="Current password"
+                  value={delPassword}
+                  onChange={(ev) => setDelPassword(ev.target.value)}
+                  required
+                />
+                <button type="submit" disabled={busy === 'remove'}>
+                  {busy === 'remove' && <span className="spinner" />}Remove
+                </button>
+                <button
+                  type="button"
+                  className="linklike"
+                  onClick={() => {
+                    setRemovingId(null);
+                    setDelPassword('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="linklike"
+                onClick={() => {
+                  setRemovingId(e.id);
+                  setDelPassword('');
+                }}
+              >
+                Remove
+              </button>
+            )}
           </li>
         ))}
         {data.secondaryEmails.length === 0 && <li className="muted">None.</li>}
